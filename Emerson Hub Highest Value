@@ -1,0 +1,73 @@
+-- 🧠 Highest Value Detector (Versión de Prueba)
+-- Crea un detector que muestra cuál NPC (personaje) del servidor genera más dinero por segundo.
+
+-- 📂 Ruta donde están tus NPCs (ajústala si están en otro lado)
+local npcFolder = workspace:WaitForChild("NPCs")
+
+-- ⏰ Intervalo de actualización (cada 5 segundos)
+local checkInterval = 5
+
+-- 🪙 Variables
+local highestNPC = nil
+local highestValue = 0
+
+-- 📢 Crear cartel visible en consola y pantalla
+local function announceHighest()
+	if highestNPC then
+		print(("🏆 Highest NPC: %s — 💸 %s/s"):format(highestNPC.Name, tostring(highestValue)))
+		
+		-- (Opcional) Crear un cartel flotante en el workspace con el resultado:
+		local existingBillboard = workspace:FindFirstChild("HighestNPCDisplay")
+		if not existingBillboard then
+			local part = Instance.new("Part")
+			part.Name = "HighestNPCDisplay"
+			part.Anchored = true
+			part.CanCollide = false
+			part.Size = Vector3.new(0.1, 0.1, 0.1)
+			part.Position = Vector3.new(0, 10, 0)
+			part.Parent = workspace
+
+			local billboard = Instance.new("BillboardGui")
+			billboard.Size = UDim2.new(0, 300, 0, 50)
+			billboard.AlwaysOnTop = true
+			billboard.Parent = part
+
+			local textLabel = Instance.new("TextLabel")
+			textLabel.Name = "Text"
+			textLabel.Size = UDim2.new(1, 0, 1, 0)
+			textLabel.BackgroundTransparency = 1
+			textLabel.TextColor3 = Color3.fromRGB(255, 255, 0)
+			textLabel.TextStrokeTransparency = 0.2
+			textLabel.Font = Enum.Font.SourceSansBold
+			textLabel.TextScaled = true
+			textLabel.Parent = billboard
+		end
+
+		local label = workspace.HighestNPCDisplay.BillboardGui.Text
+		label.Text = ("👑 %s — %s/s"):format(highestNPC.Name, tostring(highestValue))
+	end
+end
+
+-- 🔍 Función principal para detectar el NPC con mayor valor
+local function findHighest()
+	highestNPC = nil
+	highestValue = 0
+
+	for _, npc in pairs(npcFolder:GetChildren()) do
+		-- Busca un valor llamado "MoneyPerSecond" o "ValuePerSecond"
+		local value = npc:FindFirstChild("MoneyPerSecond") or npc:FindFirstChild("ValuePerSecond")
+		if value and value:IsA("NumberValue") then
+			if value.Value > highestValue then
+				highestValue = value.Value
+				highestNPC = npc
+			end
+		end
+	end
+
+	announceHighest()
+end
+
+-- 🔁 Bucle constante
+while task.wait(checkInterval) do
+	findHighest()
+end
